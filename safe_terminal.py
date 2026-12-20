@@ -19,7 +19,7 @@ Que NO hace:
     desechable (Windows Sandbox / VirtualBox con snapshot, sin carpetas compartidas).
 
 El analisis vive en analizador.py (compartido con el sitio web).
-Solo libreria estandar. Python 3.8+.
+Solo libreria estandar. Python 3.10+.
 """
 
 import cmd

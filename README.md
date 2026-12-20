@@ -20,7 +20,7 @@ Limitación: el navegador no puede descargar la URL del comando por ti (los siti
 
 ### 2. En la terminal (descarga la URL y sigue las etapas)
 
-Requiere Python 3.8 o superior. Sin dependencias.
+Requiere Python 3.10 o superior. Sin dependencias.
 
 ```
 python safe_terminal.py
