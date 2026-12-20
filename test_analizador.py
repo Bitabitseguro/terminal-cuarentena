@@ -157,3 +157,29 @@ class TestAnalizador(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCalibracionReal(unittest.TestCase):
+    """Partes sin red de sandbox/calibrar_real.py."""
+
+    def setUp(self):
+        import sys
+        from pathlib import Path
+        sys.path.insert(0, str(Path(__file__).parent / "sandbox"))
+        import calibrar_real
+        self.cr = calibrar_real
+
+    def test_filtra_solo_scripts_sin_repetir(self):
+        datos = [{"sha256_hash": "a", "file_type": "ps1"}, {"sha256_hash": "b", "file_type": "exe"},
+                 {"sha256_hash": "a", "file_type": "ps1"}, {"sha256_hash": "c", "file_type": "HTA"}]
+        self.assertEqual([e["sha256_hash"] for e in self.cr.candidatos(datos, set(), 10)], ["a", "c"])
+
+    def test_descomprime_en_memoria_e_informa(self):
+        import io
+        import zipfile
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as z:
+            z.writestr("x.ps1", f"{MP} -ExclusionPath C:\\")
+        fila = self.cr.medir(self.cr.descomprimir(buf.getvalue()), "malicioso", "prueba")
+        self.assertTrue(fila["ok"])
+        self.assertIn("defender-exclusion", self.cr.informe([fila]))

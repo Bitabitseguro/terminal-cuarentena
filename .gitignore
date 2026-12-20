@@ -3,3 +3,6 @@ cuarentena/
 *.quarantine
 __pycache__/
 .claude/
+
+# Calibracion local: clave de abuse.ch y .wsb con tus rutas
+calibracion/

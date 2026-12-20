@@ -1,0 +1,36 @@
+<!--
+  Windows Sandbox para calibrar con muestras REALES (ver CONTRIBUTING.md).
+  Las muestras se analizan en memoria dentro del Sandbox; a tu equipo solo vuelve
+  la carpeta de resultados (hashes y veredictos). Al cerrar el Sandbox se borra todo.
+
+  Cambia las tres rutas HostFolder:
+    1. Este repositorio (solo lectura).
+    2. Tu Python:  python -c "import sys; print(sys.base_prefix)"   (solo lectura).
+    3. Una carpeta para resultados, con tu clave en clave_abuse_ch.txt (escritura).
+-->
+<Configuration>
+  <Networking>Enable</Networking>
+  <vGPU>Disable</vGPU>
+  <ClipboardRedirection>Disable</ClipboardRedirection>
+  <PrinterRedirection>Disable</PrinterRedirection>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>C:\CAMBIAR\ruta\al\repositorio</HostFolder>
+      <SandboxFolder>C:\herramienta</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>C:\CAMBIAR\ruta\a\Python312</HostFolder>
+      <SandboxFolder>C:\Python</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>C:\CAMBIAR\ruta\a\calibracion</HostFolder>
+      <SandboxFolder>C:\calibracion</SandboxFolder>
+      <ReadOnly>false</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>cmd /c start "Calibracion" cmd /k "set PYTHONDONTWRITEBYTECODE=1&amp;&amp; C:\Python\python.exe C:\herramienta\sandbox\calibrar_real.py C:\calibracion"</Command>
+  </LogonCommand>
+</Configuration>

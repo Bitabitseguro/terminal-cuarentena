@@ -47,6 +47,17 @@ python calibrar.py muestras/ --detalle
 
 Hazlo **dentro de Windows Sandbox** ([`sandbox/terminal-cuarentena.wsb`](sandbox/terminal-cuarentena.wsb)). En el pull request comparte solo el resultado y los SHA-256.
 
+### Calibración automática con MalwareBazaar (recomendada)
+
+[`sandbox/calibrar_real.py`](sandbox/calibrar_real.py) baja scripts maliciosos reales de MalwareBazaar (ClickFix, FakeCaptcha, `.ps1`, `.hta`, `.vbs`, AMOS) e instaladores oficiales legítimos, y los analiza **solo en memoria**: las muestras nunca tocan el disco. Se niega a correr fuera de Windows Sandbox.
+
+1. Crea una clave gratuita en https://auth.abuse.ch/.
+2. Crea una carpeta para resultados (por ejemplo `calibracion/` dentro del repo, que está en `.gitignore`) y guarda la clave en `clave_abuse_ch.txt` dentro de ella.
+3. Edita las tres rutas de [`sandbox/calibracion.wsb`](sandbox/calibracion.wsb) y ábrelo con doble clic.
+4. Al terminar, en tu carpeta quedan `resultado.md` y `resultado.json`: solo hashes, veredictos y reglas. Cierra el Sandbox y todo lo demás se borra.
+
+Para ajustar reglas, mira las filas ❌: un malicioso que no se detectó es una regla que falta; un instalador limpio marcado como sospechoso es una regla demasiado amplia.
+
 ## Reglas del repositorio
 
 - **Nunca subas malware real**: ni en commits, ni en issues, ni en pull requests. Usa hashes o enlaces de MalwareBazaar o VirusTotal.
