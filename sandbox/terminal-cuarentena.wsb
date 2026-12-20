@@ -1,0 +1,30 @@
+<!--
+  Windows Sandbox: abre la terminal dentro de un Windows desechable.
+  Al cerrar la ventana del Sandbox se borra todo, incluidas las muestras.
+
+  Antes de usarlo cambia las dos rutas HostFolder:
+    1. La carpeta de este repositorio.
+    2. La carpeta de tu Python. Para verla:  python -c "import sys; print(sys.base_prefix)"
+  Ambas se montan en SOLO LECTURA: lo que pase dentro no puede tocar tus archivos.
+-->
+<Configuration>
+  <Networking>Enable</Networking>
+  <vGPU>Disable</vGPU>
+  <ClipboardRedirection>Enable</ClipboardRedirection>
+  <PrinterRedirection>Disable</PrinterRedirection>
+  <MappedFolders>
+    <MappedFolder>
+      <HostFolder>C:\CAMBIAR\ruta\al\repositorio</HostFolder>
+      <SandboxFolder>C:\herramienta</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+    <MappedFolder>
+      <HostFolder>C:\CAMBIAR\ruta\a\Python312</HostFolder>
+      <SandboxFolder>C:\Python</SandboxFolder>
+      <ReadOnly>true</ReadOnly>
+    </MappedFolder>
+  </MappedFolders>
+  <LogonCommand>
+    <Command>cmd /c start "Terminal de cuarentena" cmd /k "set CUARENTENA_DIR=C:\Users\WDAGUtilityAccount\Desktop\cuarentena&amp;&amp; C:\Python\python.exe C:\herramienta\safe_terminal.py"</Command>
+  </LogonCommand>
+</Configuration>

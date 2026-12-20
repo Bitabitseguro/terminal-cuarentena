@@ -1,0 +1,5 @@
+# Muestras descargadas: nunca subirlas al repo
+cuarentena/
+*.quarantine
+__pycache__/
+.claude/
