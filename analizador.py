@@ -9,68 +9,29 @@ import base64
 import gzip
 import hashlib
 import ipaddress
+import json
 import math
 import re
 import urllib.parse
 import zlib
 from datetime import datetime, timezone
+from pathlib import Path
 
 MAX_DECODE_DEPTH = 6
 
 # --------------------------------------------------------------------------
-# Reglas de deteccion: (severidad, categoria, descripcion, regex)
+# Reglas de deteccion: viven en reglas.json (textos en espanol e ingles)
 # --------------------------------------------------------------------------
-RULES = [
-    # Ejecucion dinamica
-    ("ALTA", "Ejecucion", "Invoke-Expression / iex (ejecuta texto como codigo)", r"\b(invoke-expression|iex)\b"),
-    ("ALTA", "Ejecucion", "ScriptBlock creado desde texto", r"\[scriptblock\]::create"),
-    ("MEDIA", "Ejecucion", "Start-Process / ejecucion de binario", r"\b(start-process|saps)\b|\.start\(\)"),
-    ("MEDIA", "Ejecucion", "Invoke via rundll32/regsvr32/mshta/wscript", r"\b(rundll32|regsvr32|mshta|wscript|cscript)(\.exe)?\b"),
-    ("ALTA", "Ejecucion", "Carga de ensamblado .NET en memoria", r"\[(system\.)?reflection\.assembly\]::load|assembly\]::load\("),
-    ("ALTA", "Ejecucion", "Inyeccion/memoria nativa (VirtualAlloc, CreateThread...)", r"\b(virtualalloc|virtualprotect|createthread|writeprocessmemory|createremotethread|ntallocatevirtualmemory)\b"),
-    # Descarga
-    ("MEDIA", "Descarga", "Descarga web (irm/iwr/WebClient/BITS/curl)", r"\b(invoke-restmethod|invoke-webrequest|irm|iwr|downloadstring|downloadfile|downloaddata|start-bitstransfer|bitsadmin|net\.webclient|curl(\.exe)?|wget)\b"),
-    # Evasion de defensas
-    ("CRITICA", "Evasion", "Excluye rutas/procesos de Windows Defender", r"add-mppreference\b.*-exclusion|-exclusion(path|process|extension)"),
-    ("CRITICA", "Evasion", "Desactiva proteccion de Defender", r"set-mppreference\b.*-disable|disablerealtimemonitoring|disablebehaviormonitoring|disableioavprotection"),
-    ("CRITICA", "Evasion", "Bypass de AMSI", r"amsiutils|amsiinitfailed|amsiscanbuffer|amsicontext"),
-    ("ALTA", "Evasion", "Ventana oculta / sin perfil / bypass de politica", r"-w(indowstyle)?\s+h(idden)?\b|-nop(rofile)?\b|-ep\s+bypass|executionpolicy\s+bypass|-noni\b"),
-    ("ALTA", "Evasion", "Borrado de logs / historial", r"wevtutil\s+cl|clear-eventlog|remove-item.*consolehost_history"),
-    ("MEDIA", "Evasion", "Comando codificado (-EncodedCommand)", r"\s-e(nc|ncodedcommand)?\s+[a-z0-9+/=]{20,}"),
-    # Privilegios
-    ("ALTA", "Privilegios", "Pide elevar a administrador (RunAs)", r"-verb\s+runas|\brunas\b"),
-    ("ALTA", "Privilegios", "Bypass de UAC conocido (fodhelper/eventvwr/computerdefaults)", r"fodhelper|eventvwr|computerdefaults|ms-settings\\shell\\open\\command"),
-    # Persistencia
-    ("ALTA", "Persistencia", "Tarea programada", r"\bschtasks\b|register-scheduledtask|new-scheduledtask"),
-    ("ALTA", "Persistencia", "Clave Run/RunOnce del registro", r"currentversion\\run(once)?\b"),
-    ("ALTA", "Persistencia", "Carpeta Inicio (Startup)", r"start menu\\programs\\startup|shell:startup"),
-    ("ALTA", "Persistencia", "Servicio nuevo / WMI event subscription", r"new-service|sc(\.exe)?\s+create|__eventfilter|commandlineeventconsumer"),
-    # Robo de datos
-    ("CRITICA", "Robo de datos", "Acceso a credenciales/cookies de navegador", r"login data|local state|cookies\.sqlite|\\user data\\default|logins\.json|key4\.db"),
-    ("CRITICA", "Robo de datos", "Billeteras cripto / extensiones", r"\b(metamask|exodus|electrum|atomic wallet|phantom|trust wallet|wallet\.dat|nkbihfbeogaeaoehlefnkodbefgpgknn)\b"),
-    ("ALTA", "Robo de datos", "Discord/Telegram tokens o sesiones", r"discord.*(token|leveldb)|tdata\b|telegram desktop"),
-    ("ALTA", "Robo de datos", "Portapapeles (clipper)", r"get-clipboard|set-clipboard|clipboard\]::"),
-    ("MEDIA", "Robo de datos", "Captura de pantalla", r"copyfromscreen|screenshot"),
-    # Exfiltracion / C2
-    ("ALTA", "Exfiltracion", "Webhook de Discord / bot de Telegram", r"discord(app)?\.com/api/webhooks|api\.telegram\.org/bot"),
-    ("MEDIA", "Exfiltracion", "Subida de datos (POST/UploadString/UploadFile)", r"-method\s+post|uploadstring|uploadfile|uploaddata"),
-    ("MEDIA", "Exfiltracion", "Pastebins / hosting anonimo", r"pastebin\.com|paste\.ee|transfer\.sh|anonfiles|gofile\.io|temp\.sh|ngrok"),
-    # Ofuscacion
-    ("MEDIA", "Ofuscacion", "Decodificacion Base64 en runtime", r"frombase64string"),
-    ("MEDIA", "Ofuscacion", "Descompresion en runtime (Gzip/Deflate)", r"gzipstream|deflatestream|io\.compression"),
-    ("BAJA", "Ofuscacion", "Construccion por [char] / -join / -bxor", r"\[char\]\s*\d+|-join|-bxor"),
-    ("BAJA", "Ofuscacion", "Invertido de cadenas", r"\[array\]::reverse|-split\s*''\s*\|\s*\?|\[-1\.\.-"),
-    # Sistema
-    ("MEDIA", "Sistema", "Modifica politica de ejecucion o firewall", r"set-executionpolicy|netsh\s+advfirewall|new-netfirewallrule"),
-    ("ALTA", "Sistema", "Borra copias de sombra / backups (tipico de ransomware)", r"vssadmin.*delete|wmic\s+shadowcopy\s+delete|bcdedit.*recoveryenabled\s+no"),
-    ("MEDIA", "Sistema", "Activador KMS/crack (falso activador frecuente)", r"\bkms\b|slmgr|ohook|hwid.*activ|activat(or|ion)"),
-    # ClickFix: paginas que copian un comando al portapapeles y piden pegarlo
-    ("ALTA", "ClickFix", "La pagina copia texto al portapapeles", r"navigator\.clipboard\.writetext|execcommand\(\s*['\"]copy"),
-    ("ALTA", "ClickFix", "Instrucciones para pegar en Ejecutar/PowerShell (Win+R, Ctrl+V)", r"win(dows)?(\s*key)?\s*\+\s*r\b|ctrl\s*\+\s*v\b"),
-    ("MEDIA", "ClickFix", "Falso CAPTCHA / verificacion humana", r"i'?m not a robot|no soy un robot|verify you are human|verifica que eres humano|verification id"),
-]
-COMPILED_RULES = [(s, c, d, re.compile(r, re.I | re.S)) for s, c, d, r in RULES]
+REGLAS = json.loads(Path(__file__).with_name("reglas.json").read_text(encoding="utf-8"))
+COMPILED_RULES = [(r, re.compile(r["regex"], re.I | re.S)) for r in REGLAS["reglas"]]
 SEV_ORDER = {"CRITICA": 0, "ALTA": 1, "MEDIA": 2, "BAJA": 3}
+VEREDICTOS = {
+    "malicioso": "MALICIOSO (muy probable)",
+    "sospechoso": "SOSPECHOSO",
+    "revisar": "Revisar manualmente",
+    "limpio": "Sin indicadores conocidos (no implica que sea seguro)",
+    "binario": "BINARIO EJECUTABLE descargado por script: tratar como MALICIOSO hasta probar lo contrario",
+}
 
 URL_RE = re.compile(r"""(?i)\b((?:https?|ftp)://[^\s'"`<>)\]}|;,]+)""")
 BARE_HOST_RE = re.compile(r"""(?i)(?:irm|iwr|invoke-restmethod|invoke-webrequest|curl|wget)\s+(?:-uri\s+)?['"]?([a-z0-9.-]+\.[a-z]{2,}(?:/[^\s'"|;]*)?)""")
@@ -343,25 +304,62 @@ def extract_iocs(text: str) -> dict:
 
 def scan_rules(text: str):
     hits = []
-    for sev, cat, desc, rx in COMPILED_RULES:
+    for rule, rx in COMPILED_RULES:
         m = rx.search(text)
         if m:
             s = max(0, m.start() - 60)
             snippet = text[s:m.end() + 60].replace("\n", " ").strip()
-            hits.append({"severidad": sev, "categoria": cat, "descripcion": desc, "evidencia": snippet[:200]})
+            hits.append({"id": rule["id"], "severidad": rule["severidad"], "categoria": rule["categoria"],
+                         "descripcion": rule["es"]["tecnico"], "simple": rule["es"]["simple"],
+                         "evidencia": snippet[:200]})
     hits.sort(key=lambda h: SEV_ORDER[h["severidad"]])
     return hits
 
 
-def verdict(hits) -> str:
+def verdict_level(hits) -> str:
     sevs = [h["severidad"] for h in hits]
     if "CRITICA" in sevs or sevs.count("ALTA") >= 3:
-        return "MALICIOSO (muy probable)"
+        return "malicioso"
     if "ALTA" in sevs:
-        return "SOSPECHOSO"
-    if sevs:
-        return "Revisar manualmente"
-    return "Sin indicadores conocidos (no implica que sea seguro)"
+        return "sospechoso"
+    return "revisar" if sevs else "limpio"
+
+
+def verdict(hits) -> str:
+    return VEREDICTOS[verdict_level(hits)]
+
+
+def resumen(hits, lang="es"):
+    """Frases simples (sin jerga) de lo que intenta hacer, de lo mas grave a lo menos."""
+    by_id = {r["id"]: r for r in REGLAS["reglas"]}
+    out = []
+    for h in hits:
+        t = by_id[h["id"]][lang]["simple"]
+        if h["severidad"] != "BAJA" and t not in out:
+            out.append(t)
+    return out
+
+
+def acciones(hits, lang="es"):
+    """Que hacer, segun las categorias encontradas (ordenadas por gravedad)."""
+    cats = []
+    for h in hits:
+        if h["severidad"] in ("CRITICA", "ALTA") and h["categoria"] not in cats:
+            cats.append(h["categoria"])
+    return [(REGLAS["categorias"][c][lang]["nombre"], REGLAS["categorias"][c][lang]["accion"]) for c in cats]
+
+
+def instalador_conocido(url: str):
+    """Nombre del instalador si la URL es exactamente de uno conocido. Solo informativo."""
+    try:
+        u = urllib.parse.urlsplit(url if "://" in url else "https://" + url)
+    except ValueError:
+        return None
+    for pref, name in REGLAS["instaladores_conocidos"].items():
+        p = urllib.parse.urlsplit(pref)
+        if (u.hostname or "").lower() == p.hostname and u.path.startswith(p.path or "/"):
+            return name
+    return None
 
 
 # --------------------------------------------------------------------------
@@ -409,24 +407,52 @@ def analyze_bytes(data: bytes, meta: dict) -> dict:
         report["capas_decodificadas"] = layers
         report["iocs"] = extract_iocs(corpus)
         report["hallazgos"] = scan_rules(corpus)
-        report["veredicto"] = verdict(report["hallazgos"])
+        report["nivel"] = verdict_level(report["hallazgos"])
         report["_texto"] = text
     else:
         strings = re.findall(rb"[\x20-\x7e]{6,}", data)
         txt = "\n".join(s.decode() for s in strings[:20000])
         report["iocs"] = extract_iocs(txt)
         report["hallazgos"] = scan_rules(txt)
-        base = verdict(report["hallazgos"])
-        if ftype.startswith("Ejecutable"):
-            base = "BINARIO EJECUTABLE descargado por script: tratar como MALICIOSO hasta probar lo contrario"
-        report["veredicto"] = base
+        report["nivel"] = "binario" if ftype.startswith("Ejecutable") else verdict_level(report["hallazgos"])
         report["capas_decodificadas"] = []
+    report["veredicto"] = VEREDICTOS[report["nivel"]]
+    urls = [u.replace("(sin esquema) ", "") for u in report["iocs"]["urls"]] + [meta.get("url") or ""]
+    report["instaladores_conocidos"] = sorted({n for n in map(instalador_conocido, filter(None, urls)) if n})
+    report["resumen"] = resumen(report["hallazgos"])
     return report
+
+
+def vista_web(report: dict, raw_text=None) -> str:
+    """JSON para el sitio: IOCs y evidencias ya desactivados, y URL del cradle si la hay."""
+    r = {k: v for k, v in report.items() if not k.startswith("_")}
+    by_id = {x["id"]: x for x in REGLAS["reglas"]}
+    langs = ("es", "en")
+    r["hallazgos"] = [dict(h, evidencia=defang_scheme(h["evidencia"]), i18n={
+        lang: dict(by_id[h["id"]][lang], categoria=REGLAS["categorias"][h["categoria"]][lang]["nombre"]) for lang in langs
+    }) for h in r["hallazgos"]]
+    r["resumen"] = {lang: resumen(report["hallazgos"], lang) for lang in langs}
+    r["acciones"] = {lang: acciones(report["hallazgos"], lang) for lang in langs}
+    r["capas_decodificadas"] = [dict(l, contenido=defang_scheme(l["contenido"][:20000])) for l in r["capas_decodificadas"]]
+    r["iocs"] = {k: [defang(x) if k in ("urls", "dominios", "ips") else x for x in v] for k, v in r["iocs"].items()}
+    lines = (raw_text or "").strip().splitlines()
+    cradle = raw_text and len(lines) <= 3 and "<" not in raw_text and re.search(
+        r"(?i)\b(irm|iwr|invoke-restmethod|invoke-webrequest|curl|wget)\b", raw_text)
+    r["cradle_url"] = extract_url_from_command(raw_text) if cradle else None
+    return json.dumps(r, ensure_ascii=False)
 
 
 def render_markdown(r: dict) -> str:
     out = [f"# Informe de muestra {r['sha256'][:16]}", "",
            f"**Veredicto:** {r['veredicto']}", ""]
+    if r.get("resumen"):
+        out += ["## En palabras simples"] + [f"- {x}" for x in r["resumen"]] + [""]
+    acc = acciones(r["hallazgos"])
+    if acc:
+        out += ["## Qué hacer"] + [f"- **{n}:** {a}" for n, a in acc] + [""]
+    if r.get("instaladores_conocidos"):
+        out += [f"> La URL corresponde a un instalador conocido ({', '.join(r['instaladores_conocidos'])}). "
+                "Si la copiaste tú mismo desde su sitio oficial, probablemente es legítima.", ""]
     out += ["| Campo | Valor |", "|---|---|"]
     for k in ("fecha_utc", "url", "url_final", "status", "user_agent", "tipo", "tamano", "entropia", "sha256", "md5"):
         if k in r:
@@ -450,5 +476,5 @@ def render_markdown(r: dict) -> str:
         for i, l in enumerate(r["capas_decodificadas"], 1):
             prev = defang_scheme(l["contenido"][:600]).replace("```", "'''")
             out += [f"### Capa {i} (nivel {l['nivel']}, {l['tipo']})", "```", prev, "```"]
-    out += ["", "---", "Analisis estatico. Nada fue ejecutado. Para comportamiento real usar VM desechable."]
+    out += ["", "---", "Análisis estático. Nada fue ejecutado. Para ver el comportamiento real usa una máquina virtual desechable."]
     return "\n".join(out)

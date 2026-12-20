@@ -1,0 +1,2 @@
+# Archivos de terceros: tal cual, sin convertir saltos de linea
+vendor/** -text

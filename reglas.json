@@ -1,0 +1,844 @@
+{
+  "_comentario": "Reglas de deteccion. Para agregar una, ver CONTRIBUTING.md. Las regex se aplican sin distinguir mayusculas.",
+  "categorias": {
+    "Ejecucion": {
+      "es": {
+        "nombre": "Ejecución de código",
+        "accion": "Si lo ejecutaste, trata el equipo como comprometido: desconéctalo de internet y haz un análisis sin conexión de Microsoft Defender (Seguridad de Windows → Protección contra virus → Opciones de examen → Examen sin conexión)."
+      },
+      "en": {
+        "nombre": "Code execution",
+        "accion": "If you ran it, treat the computer as compromised: disconnect it from the internet and run a Microsoft Defender Offline scan (Windows Security → Virus protection → Scan options → Offline scan)."
+      }
+    },
+    "Descarga": {
+      "es": {
+        "nombre": "Descarga desde internet",
+        "accion": "No abras nada de lo que descargue. Con la terminal (comando follow) puedes ver la siguiente etapa como datos, sin ejecutarla."
+      },
+      "en": {
+        "nombre": "Downloads from the internet",
+        "accion": "Do not open anything it downloads. With the terminal tool (follow command) you can inspect the next stage as data, without running it."
+      }
+    },
+    "Evasion": {
+      "es": {
+        "nombre": "Desactiva tus defensas",
+        "accion": "Revisa Seguridad de Windows → Protección contra virus → Administrar configuración → Exclusiones y borra las que no reconozcas. Comprueba que la protección en tiempo real esté activada. En PowerShell (administrador): Get-MpPreference | Select ExclusionPath,ExclusionProcess,ExclusionExtension"
+      },
+      "en": {
+        "nombre": "Disables your defenses",
+        "accion": "Open Windows Security → Virus protection → Manage settings → Exclusions and remove anything you don't recognize. Make sure real-time protection is on. In PowerShell (admin): Get-MpPreference | Select ExclusionPath,ExclusionProcess,ExclusionExtension"
+      }
+    },
+    "Privilegios": {
+      "es": {
+        "nombre": "Pide permisos de administrador",
+        "accion": "Con permisos de administrador un programa puede cambiar todo el sistema. Si aceptaste el aviso de Control de cuentas de usuario, trata el equipo como comprometido."
+      },
+      "en": {
+        "nombre": "Asks for administrator rights",
+        "accion": "With administrator rights a program can change the whole system. If you accepted the User Account Control prompt, treat the computer as compromised."
+      }
+    },
+    "Persistencia": {
+      "es": {
+        "nombre": "Se queda instalado",
+        "accion": "Revisa el Programador de tareas (taskschd.msc), Administrador de tareas → Aplicaciones de inicio y la clave del registro HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run. Borra lo que no reconozcas."
+      },
+      "en": {
+        "nombre": "Stays installed",
+        "accion": "Check Task Scheduler (taskschd.msc), Task Manager → Startup apps and the registry key HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run. Remove anything you don't recognize."
+      }
+    },
+    "Robo de datos": {
+      "es": {
+        "nombre": "Roba tus datos",
+        "accion": "Desde OTRO dispositivo: cambia las contraseñas guardadas en el navegador, cierra todas las sesiones abiertas (correo, Discord, Steam, banco) y activa la verificación en dos pasos. Si tenías billeteras de criptomonedas, mueve los fondos a una billetera nueva."
+      },
+      "en": {
+        "nombre": "Steals your data",
+        "accion": "From ANOTHER device: change the passwords saved in your browser, sign out of every session (email, Discord, Steam, bank) and turn on two-factor authentication. If you had crypto wallets, move the funds to a new wallet."
+      }
+    },
+    "Exfiltracion": {
+      "es": {
+        "nombre": "Envía datos al atacante",
+        "accion": "Supón que lo robado ya salió del equipo: cambia contraseñas y cierra sesiones desde otro dispositivo."
+      },
+      "en": {
+        "nombre": "Sends data to the attacker",
+        "accion": "Assume the stolen data already left the computer: change passwords and sign out of sessions from another device."
+      }
+    },
+    "Ofuscacion": {
+      "es": {
+        "nombre": "Esconde su código",
+        "accion": "Los programas legítimos casi nunca esconden su código. Mira abajo las capas ocultas que se revelaron."
+      },
+      "en": {
+        "nombre": "Hides its code",
+        "accion": "Legitimate programs almost never hide their code. See the hidden layers revealed below."
+      }
+    },
+    "Sistema": {
+      "es": {
+        "nombre": "Cambia el sistema",
+        "accion": "Revisa el firewall y la política de ejecución. Si borró copias de seguridad, comprueba que tus respaldos externos sigan intactos."
+      },
+      "en": {
+        "nombre": "Changes the system",
+        "accion": "Check the firewall and execution policy. If it deleted backups, make sure your external backups are intact."
+      }
+    },
+    "ClickFix": {
+      "es": {
+        "nombre": "Página engañosa (ClickFix)",
+        "accion": "Cierra la página. Ninguna verificación real te pide pegar comandos en Win+R, PowerShell o la Terminal. Si ya lo pegaste, sigue los pasos de \"¿Ya lo ejecutaste?\"."
+      },
+      "en": {
+        "nombre": "Deceptive page (ClickFix)",
+        "accion": "Close the page. No real verification ever asks you to paste commands into Win+R, PowerShell or Terminal. If you already pasted it, follow the \"Already ran it?\" steps."
+      }
+    },
+    "macOS/Linux": {
+      "es": {
+        "nombre": "macOS / Linux",
+        "accion": "Si lo ejecutaste en tu Mac: desconéctalo de internet, revisa ~/Library/LaunchAgents y /Library/LaunchDaemons, y desde otro dispositivo cambia las contraseñas del llavero, del navegador y de tus billeteras."
+      },
+      "en": {
+        "nombre": "macOS / Linux",
+        "accion": "If you ran it on your Mac: disconnect it, check ~/Library/LaunchAgents and /Library/LaunchDaemons, and from another device change your Keychain, browser and wallet passwords."
+      }
+    }
+  },
+  "reglas": [
+    {
+      "id": "iex",
+      "severidad": "ALTA",
+      "categoria": "Ejecucion",
+      "regex": "\\b(invoke-expression|iex)\\b",
+      "es": {
+        "tecnico": "Invoke-Expression / iex (ejecuta texto como código)",
+        "simple": "Ejecuta como programa un texto que descargó o armó."
+      },
+      "en": {
+        "tecnico": "Invoke-Expression / iex (runs text as code)",
+        "simple": "Runs text it downloaded or built as a program."
+      }
+    },
+    {
+      "id": "scriptblock",
+      "severidad": "ALTA",
+      "categoria": "Ejecucion",
+      "regex": "\\[scriptblock\\]::create|\\.invokecommand\\.(invokescript|newscriptblock)",
+      "es": {
+        "tecnico": "ScriptBlock / InvokeCommand creado desde texto (iex disfrazado)",
+        "simple": "Ejecuta texto como código por una vía menos conocida que iex."
+      },
+      "en": {
+        "tecnico": "ScriptBlock / InvokeCommand built from text (disguised iex)",
+        "simple": "Runs text as code through a less obvious route than iex."
+      }
+    },
+    {
+      "id": "gcm-comodin",
+      "severidad": "ALTA",
+      "categoria": "Ejecucion",
+      "regex": "\\b(gcm|get-command|gal|get-alias)\\s+['\\\"(]?[\\w-]*[*?][\\w*?-]*",
+      "es": {
+        "tecnico": "Busca un comando con comodines (p. ej. i*x) para no escribir su nombre",
+        "simple": "Oculta el nombre del comando que va a usar para no ser detectado."
+      },
+      "en": {
+        "tecnico": "Looks up a command with wildcards (e.g. i*x) to avoid writing its name",
+        "simple": "Hides the name of the command it uses to avoid detection."
+      }
+    },
+    {
+      "id": "start-process",
+      "severidad": "MEDIA",
+      "categoria": "Ejecucion",
+      "regex": "\\b(start-process|saps)\\b|\\.start\\(\\)",
+      "es": {
+        "tecnico": "Start-Process / ejecución de un programa",
+        "simple": "Abre otro programa."
+      },
+      "en": {
+        "tecnico": "Start-Process / launches a program",
+        "simple": "Launches another program."
+      }
+    },
+    {
+      "id": "lolbin",
+      "severidad": "MEDIA",
+      "categoria": "Ejecucion",
+      "regex": "\\b(rundll32|regsvr32|mshta|wscript|cscript|msiexec)(\\.exe)?\\b",
+      "es": {
+        "tecnico": "Ejecución vía rundll32/regsvr32/mshta/wscript/msiexec",
+        "simple": "Usa programas de Windows para ejecutar código sin parecer sospechoso."
+      },
+      "en": {
+        "tecnico": "Execution via rundll32/regsvr32/mshta/wscript/msiexec",
+        "simple": "Uses built-in Windows programs to run code without looking suspicious."
+      }
+    },
+    {
+      "id": "lolbin-remoto",
+      "severidad": "ALTA",
+      "categoria": "Ejecucion",
+      "regex": "mshta(\\.exe)?\\s+['\\\"]?(https?:|\\\\\\\\)|msiexec(\\.exe)?\\s.*/i\\s*['\\\"]?https?:|regsvr32(\\.exe)?\\s.*/i:\\s*['\\\"]?https?:",
+      "es": {
+        "tecnico": "mshta/msiexec/regsvr32 ejecutando contenido remoto",
+        "simple": "Ejecuta directamente código alojado en internet con un programa de Windows."
+      },
+      "en": {
+        "tecnico": "mshta/msiexec/regsvr32 running remote content",
+        "simple": "Runs code hosted on the internet directly through a Windows program."
+      }
+    },
+    {
+      "id": "wsh-shell",
+      "severidad": "ALTA",
+      "categoria": "Ejecucion",
+      "regex": "createobject\\(\\s*['\\\"]wscript\\.shell|activexobject\\(\\s*['\\\"]wscript\\.shell|\\.shellexecute\\b",
+      "es": {
+        "tecnico": "VBScript/JScript que lanza comandos (WScript.Shell / ShellExecute)",
+        "simple": "Un script de Windows que abre comandos en tu equipo."
+      },
+      "en": {
+        "tecnico": "VBScript/JScript launching commands (WScript.Shell / ShellExecute)",
+        "simple": "A Windows script that runs commands on your computer."
+      }
+    },
+    {
+      "id": "eval",
+      "severidad": "MEDIA",
+      "categoria": "Ejecucion",
+      "regex": "\\b(executeglobal|execute|eval)\\s*\\(",
+      "es": {
+        "tecnico": "Execute/Eval: ejecuta texto como código (VBScript/JavaScript)",
+        "simple": "Ejecuta como código un texto armado en el momento."
+      },
+      "en": {
+        "tecnico": "Execute/Eval: runs text as code (VBScript/JavaScript)",
+        "simple": "Runs text built on the fly as code."
+      }
+    },
+    {
+      "id": "assembly-load",
+      "severidad": "ALTA",
+      "categoria": "Ejecucion",
+      "regex": "\\[(system\\.)?reflection\\.assembly\\]::load|assembly\\]::load\\(",
+      "es": {
+        "tecnico": "Carga de un programa .NET directamente en memoria",
+        "simple": "Carga un programa en la memoria sin dejar archivo, para esquivar al antivirus."
+      },
+      "en": {
+        "tecnico": ".NET assembly loaded directly in memory",
+        "simple": "Loads a program into memory without a file, to dodge the antivirus."
+      }
+    },
+    {
+      "id": "inyeccion",
+      "severidad": "ALTA",
+      "categoria": "Ejecucion",
+      "regex": "\\b(virtualalloc|virtualprotect|createthread|writeprocessmemory|createremotethread|ntallocatevirtualmemory)\\b",
+      "es": {
+        "tecnico": "Funciones de inyección de memoria (VirtualAlloc, CreateThread...)",
+        "simple": "Mete código dentro de otros programas para esconderse."
+      },
+      "en": {
+        "tecnico": "Memory injection APIs (VirtualAlloc, CreateThread...)",
+        "simple": "Injects code into other programs to hide."
+      }
+    },
+    {
+      "id": "descarga-web",
+      "severidad": "MEDIA",
+      "categoria": "Descarga",
+      "regex": "\\b(invoke-restmethod|invoke-webrequest|irm|iwr|downloadstring|downloadfile|downloaddata|start-bitstransfer|bitsadmin|net\\.webclient|curl(\\.exe)?|wget|xmlhttp|winhttprequest)\\b",
+      "es": {
+        "tecnico": "Descarga web (irm/iwr/WebClient/BITS/curl/XMLHTTP)",
+        "simple": "Descarga algo de internet."
+      },
+      "en": {
+        "tecnico": "Web download (irm/iwr/WebClient/BITS/curl/XMLHTTP)",
+        "simple": "Downloads something from the internet."
+      }
+    },
+    {
+      "id": "certutil",
+      "severidad": "ALTA",
+      "categoria": "Descarga",
+      "regex": "certutil(\\.exe)?\\s.*-(urlcache|decode|decodehex)\\b",
+      "es": {
+        "tecnico": "certutil usado para descargar o decodificar (abuso conocido)",
+        "simple": "Usa la herramienta de certificados de Windows para bajar o desempaquetar archivos."
+      },
+      "en": {
+        "tecnico": "certutil abused to download or decode files",
+        "simple": "Abuses the Windows certificate tool to download or unpack files."
+      }
+    },
+    {
+      "id": "defender-exclusion",
+      "severidad": "CRITICA",
+      "categoria": "Evasion",
+      "regex": "add-mppreference\\b.*-exclusion|-exclusion(path|process|extension)",
+      "es": {
+        "tecnico": "Agrega exclusiones a Windows Defender",
+        "simple": "Le dice a tu antivirus que no revise ciertas carpetas o programas."
+      },
+      "en": {
+        "tecnico": "Adds Windows Defender exclusions",
+        "simple": "Tells your antivirus to stop checking certain folders or programs."
+      }
+    },
+    {
+      "id": "defender-disable",
+      "severidad": "CRITICA",
+      "categoria": "Evasion",
+      "regex": "set-mppreference\\b.*-disable|disablerealtimemonitoring|disablebehaviormonitoring|disableioavprotection",
+      "es": {
+        "tecnico": "Desactiva protecciones de Windows Defender",
+        "simple": "Apaga partes de tu antivirus."
+      },
+      "en": {
+        "tecnico": "Disables Windows Defender protections",
+        "simple": "Turns off parts of your antivirus."
+      }
+    },
+    {
+      "id": "amsi",
+      "severidad": "CRITICA",
+      "categoria": "Evasion",
+      "regex": "amsiutils|amsiinitfailed|amsiscanbuffer|amsicontext",
+      "es": {
+        "tecnico": "Bypass de AMSI",
+        "simple": "Ciega al antivirus para que no vea el código que viene después."
+      },
+      "en": {
+        "tecnico": "AMSI bypass",
+        "simple": "Blinds the antivirus so it cannot see the code that comes next."
+      }
+    },
+    {
+      "id": "oculto",
+      "severidad": "ALTA",
+      "categoria": "Evasion",
+      "regex": "-w(indowstyle)?\\s+(h(idden)?|1)\\b|-nop(rofile)?\\b|-(ep|exec|executionpolicy)\\s+bypass|executionpolicy\\s+bypass|-noni\\b|conhost(\\.exe)?\\s+--headless",
+      "es": {
+        "tecnico": "Ventana oculta / sin perfil / bypass de política",
+        "simple": "Se ejecuta con la ventana escondida para que no lo veas."
+      },
+      "en": {
+        "tecnico": "Hidden window / no profile / policy bypass",
+        "simple": "Runs with a hidden window so you don't see it."
+      }
+    },
+    {
+      "id": "borra-logs",
+      "severidad": "ALTA",
+      "categoria": "Evasion",
+      "regex": "wevtutil\\s+cl|clear-eventlog|remove-item.*consolehost_history",
+      "es": {
+        "tecnico": "Borra registros de eventos o el historial",
+        "simple": "Borra las huellas de lo que hizo."
+      },
+      "en": {
+        "tecnico": "Clears event logs or command history",
+        "simple": "Erases traces of what it did."
+      }
+    },
+    {
+      "id": "encodedcommand",
+      "severidad": "MEDIA",
+      "categoria": "Evasion",
+      "regex": "\\s-e(nc|ncodedcommand|c)?\\s+[a-z0-9+/=]{20,}",
+      "es": {
+        "tecnico": "Comando codificado (-EncodedCommand)",
+        "simple": "Pasa instrucciones codificadas para que no se puedan leer a simple vista."
+      },
+      "en": {
+        "tecnico": "Encoded command (-EncodedCommand)",
+        "simple": "Passes encoded instructions so they can't be read at a glance."
+      }
+    },
+    {
+      "id": "motw",
+      "severidad": "ALTA",
+      "categoria": "Evasion",
+      "regex": "zone\\.identifier|\\bunblock-file\\b|xattr\\s+(-\\w+\\s+)*-(c|d)\\b",
+      "es": {
+        "tecnico": "Quita la marca de 'descargado de internet' (Mark-of-the-Web / cuarentena de macOS)",
+        "simple": "Borra el aviso que hace que el sistema desconfíe de archivos bajados de internet."
+      },
+      "en": {
+        "tecnico": "Removes the 'downloaded from the internet' mark (Mark-of-the-Web / macOS quarantine)",
+        "simple": "Removes the flag that makes the system distrust downloaded files."
+      }
+    },
+    {
+      "id": "runas",
+      "severidad": "ALTA",
+      "categoria": "Privilegios",
+      "regex": "-verb\\s+['\\\"]?runas|\\brunas\\b",
+      "es": {
+        "tecnico": "Pide elevar a administrador (RunAs)",
+        "simple": "Te pide permisos de administrador para poder cambiar todo el sistema."
+      },
+      "en": {
+        "tecnico": "Requests elevation to administrator (RunAs)",
+        "simple": "Asks for administrator rights so it can change the whole system."
+      }
+    },
+    {
+      "id": "uac-bypass",
+      "severidad": "ALTA",
+      "categoria": "Privilegios",
+      "regex": "fodhelper|eventvwr|computerdefaults|ms-settings\\\\shell\\\\open\\\\command",
+      "es": {
+        "tecnico": "Bypass de UAC conocido (fodhelper/eventvwr/computerdefaults)",
+        "simple": "Consigue permisos de administrador sin preguntarte."
+      },
+      "en": {
+        "tecnico": "Known UAC bypass (fodhelper/eventvwr/computerdefaults)",
+        "simple": "Gets administrator rights without asking you."
+      }
+    },
+    {
+      "id": "tarea",
+      "severidad": "ALTA",
+      "categoria": "Persistencia",
+      "regex": "\\bschtasks\\b|register-scheduledtask|new-scheduledtask",
+      "es": {
+        "tecnico": "Crea una tarea programada",
+        "simple": "Se programa para volver a ejecutarse solo."
+      },
+      "en": {
+        "tecnico": "Creates a scheduled task",
+        "simple": "Schedules itself to run again automatically."
+      }
+    },
+    {
+      "id": "run-key",
+      "severidad": "ALTA",
+      "categoria": "Persistencia",
+      "regex": "currentversion\\\\run(once)?\\b",
+      "es": {
+        "tecnico": "Clave Run/RunOnce del registro",
+        "simple": "Se agrega al registro para arrancar con Windows."
+      },
+      "en": {
+        "tecnico": "Run/RunOnce registry key",
+        "simple": "Adds itself to the registry to start with Windows."
+      }
+    },
+    {
+      "id": "inicio",
+      "severidad": "ALTA",
+      "categoria": "Persistencia",
+      "regex": "start menu\\\\programs\\\\startup|shell:startup",
+      "es": {
+        "tecnico": "Carpeta Inicio (Startup)",
+        "simple": "Se copia a la carpeta de inicio para arrancar con Windows."
+      },
+      "en": {
+        "tecnico": "Startup folder",
+        "simple": "Copies itself to the Startup folder to start with Windows."
+      }
+    },
+    {
+      "id": "servicio-wmi",
+      "severidad": "ALTA",
+      "categoria": "Persistencia",
+      "regex": "new-service|sc(\\.exe)?\\s+create|__eventfilter|commandlineeventconsumer",
+      "es": {
+        "tecnico": "Servicio nuevo o suscripción de eventos WMI",
+        "simple": "Se instala como servicio oculto del sistema."
+      },
+      "en": {
+        "tecnico": "New service or WMI event subscription",
+        "simple": "Installs itself as a hidden system service."
+      }
+    },
+    {
+      "id": "navegador",
+      "severidad": "CRITICA",
+      "categoria": "Robo de datos",
+      "regex": "login data|local state|cookies\\.sqlite|\\\\user data\\\\default|logins\\.json|key4\\.db|application support/(google/chrome|brave|microsoft edge)",
+      "es": {
+        "tecnico": "Accede a contraseñas y cookies del navegador",
+        "simple": "Busca las contraseñas y sesiones guardadas en tu navegador."
+      },
+      "en": {
+        "tecnico": "Accesses browser passwords and cookies",
+        "simple": "Looks for the passwords and sessions saved in your browser."
+      }
+    },
+    {
+      "id": "billeteras",
+      "severidad": "CRITICA",
+      "categoria": "Robo de datos",
+      "regex": "\\b(metamask|exodus|electrum|atomic wallet|phantom|trust wallet|wallet\\.dat|nkbihfbeogaeaoehlefnkodbefgpgknn)\\b",
+      "es": {
+        "tecnico": "Billeteras de criptomonedas / extensiones",
+        "simple": "Busca tus billeteras de criptomonedas."
+      },
+      "en": {
+        "tecnico": "Crypto wallets / extensions",
+        "simple": "Looks for your cryptocurrency wallets."
+      }
+    },
+    {
+      "id": "discord-telegram",
+      "severidad": "ALTA",
+      "categoria": "Robo de datos",
+      "regex": "discord.*(token|leveldb)|\\btdata\\b|telegram desktop",
+      "es": {
+        "tecnico": "Tokens o sesiones de Discord/Telegram",
+        "simple": "Intenta robar tu sesión de Discord o Telegram."
+      },
+      "en": {
+        "tecnico": "Discord/Telegram tokens or sessions",
+        "simple": "Tries to steal your Discord or Telegram session."
+      }
+    },
+    {
+      "id": "portapapeles",
+      "severidad": "ALTA",
+      "categoria": "Robo de datos",
+      "regex": "get-clipboard|set-clipboard|clipboard\\]::",
+      "es": {
+        "tecnico": "Lee o cambia el portapapeles (clipper)",
+        "simple": "Vigila lo que copias; puede cambiar direcciones de billeteras."
+      },
+      "en": {
+        "tecnico": "Reads or changes the clipboard (clipper)",
+        "simple": "Watches what you copy; it can swap wallet addresses."
+      }
+    },
+    {
+      "id": "pantalla",
+      "severidad": "MEDIA",
+      "categoria": "Robo de datos",
+      "regex": "copyfromscreen|screenshot",
+      "es": {
+        "tecnico": "Captura de pantalla",
+        "simple": "Saca fotos de tu pantalla."
+      },
+      "en": {
+        "tecnico": "Screen capture",
+        "simple": "Takes pictures of your screen."
+      }
+    },
+    {
+      "id": "webhook",
+      "severidad": "ALTA",
+      "categoria": "Exfiltracion",
+      "regex": "discord(app)?\\.com/api/webhooks|api\\.telegram\\.org/bot",
+      "es": {
+        "tecnico": "Webhook de Discord / bot de Telegram",
+        "simple": "Envía lo que encuentra a un canal de Discord o Telegram del atacante."
+      },
+      "en": {
+        "tecnico": "Discord webhook / Telegram bot",
+        "simple": "Sends what it finds to the attacker's Discord or Telegram."
+      }
+    },
+    {
+      "id": "subida",
+      "severidad": "MEDIA",
+      "categoria": "Exfiltracion",
+      "regex": "-method\\s+post|uploadstring|uploadfile|uploaddata",
+      "es": {
+        "tecnico": "Sube datos (POST/UploadString/UploadFile)",
+        "simple": "Envía información desde tu equipo a internet."
+      },
+      "en": {
+        "tecnico": "Uploads data (POST/UploadString/UploadFile)",
+        "simple": "Sends information from your computer to the internet."
+      }
+    },
+    {
+      "id": "hosting-anonimo",
+      "severidad": "MEDIA",
+      "categoria": "Exfiltracion",
+      "regex": "pastebin\\.com|paste\\.ee|transfer\\.sh|anonfiles|gofile\\.io|temp\\.sh|ngrok",
+      "es": {
+        "tecnico": "Pastebins / hosting anónimo",
+        "simple": "Usa sitios anónimos para guardar o recibir archivos."
+      },
+      "en": {
+        "tecnico": "Pastebins / anonymous hosting",
+        "simple": "Uses anonymous sites to store or receive files."
+      }
+    },
+    {
+      "id": "geo-ip",
+      "severidad": "MEDIA",
+      "categoria": "Exfiltracion",
+      "regex": "\\b(ip-api\\.com|ipinfo\\.io|api\\.ipify\\.org|icanhazip\\.com|ifconfig\\.me)\\b",
+      "es": {
+        "tecnico": "Consulta tu IP pública o ubicación",
+        "simple": "Averigua tu IP y país, algo típico de quienes registran víctimas."
+      },
+      "en": {
+        "tecnico": "Looks up your public IP or location",
+        "simple": "Finds out your IP and country, typical of tools that log victims."
+      }
+    },
+    {
+      "id": "base64-runtime",
+      "severidad": "MEDIA",
+      "categoria": "Ofuscacion",
+      "regex": "frombase64string",
+      "es": {
+        "tecnico": "Decodificación Base64 en ejecución",
+        "simple": "Desempaqueta código escondido en texto codificado."
+      },
+      "en": {
+        "tecnico": "Base64 decoding at runtime",
+        "simple": "Unpacks code hidden in encoded text."
+      }
+    },
+    {
+      "id": "descompresion",
+      "severidad": "MEDIA",
+      "categoria": "Ofuscacion",
+      "regex": "gzipstream|deflatestream|io\\.compression",
+      "es": {
+        "tecnico": "Descompresión en ejecución (Gzip/Deflate)",
+        "simple": "Desempaqueta código comprimido para esconderlo."
+      },
+      "en": {
+        "tecnico": "Decompression at runtime (Gzip/Deflate)",
+        "simple": "Unpacks compressed code to hide it."
+      }
+    },
+    {
+      "id": "char-join",
+      "severidad": "BAJA",
+      "categoria": "Ofuscacion",
+      "regex": "\\[char\\]\\s*\\d+|-join|-bxor",
+      "es": {
+        "tecnico": "Construcción por [char] / -join / -bxor",
+        "simple": "Arma texto letra por letra, a veces para esconderlo."
+      },
+      "en": {
+        "tecnico": "Built with [char] / -join / -bxor",
+        "simple": "Builds text letter by letter, sometimes to hide it."
+      }
+    },
+    {
+      "id": "invertido",
+      "severidad": "BAJA",
+      "categoria": "Ofuscacion",
+      "regex": "\\[array\\]::reverse|-split\\s*''\\s*\\|\\s*\\?|\\[-1\\.\\.-",
+      "es": {
+        "tecnico": "Texto invertido",
+        "simple": "Escribe texto al revés para esconderlo."
+      },
+      "en": {
+        "tecnico": "Reversed strings",
+        "simple": "Writes text backwards to hide it."
+      }
+    },
+    {
+      "id": "politica-firewall",
+      "severidad": "MEDIA",
+      "categoria": "Sistema",
+      "regex": "set-executionpolicy|netsh\\s+advfirewall|new-netfirewallrule",
+      "es": {
+        "tecnico": "Cambia la política de ejecución o el firewall",
+        "simple": "Cambia reglas de seguridad del sistema."
+      },
+      "en": {
+        "tecnico": "Changes execution policy or firewall",
+        "simple": "Changes system security rules."
+      }
+    },
+    {
+      "id": "borra-backups",
+      "severidad": "ALTA",
+      "categoria": "Sistema",
+      "regex": "vssadmin.*delete|wmic\\s+shadowcopy\\s+delete|bcdedit.*recoveryenabled\\s+no",
+      "es": {
+        "tecnico": "Borra copias de sombra / recuperación (típico de ransomware)",
+        "simple": "Borra las copias de seguridad de Windows, como hace el ransomware."
+      },
+      "en": {
+        "tecnico": "Deletes shadow copies / recovery (typical of ransomware)",
+        "simple": "Deletes Windows backups, like ransomware does."
+      }
+    },
+    {
+      "id": "activador",
+      "severidad": "MEDIA",
+      "categoria": "Sistema",
+      "regex": "\\bkms\\b|slmgr|ohook|\\bhwid\\b|massgrave|activat(e|or|ion)\\s+(of\\s+)?(windows|office)|(windows|office)\\s+activat",
+      "es": {
+        "tecnico": "Se presenta como activador de Windows/Office",
+        "simple": "Dice ser un activador de Windows u Office; los falsos activadores son una vía muy común de malware."
+      },
+      "en": {
+        "tecnico": "Presents itself as a Windows/Office activator",
+        "simple": "Claims to be a Windows or Office activator; fake activators are a very common way to spread malware."
+      }
+    },
+    {
+      "id": "clickfix",
+      "severidad": "CRITICA",
+      "categoria": "ClickFix",
+      "regex": "^(?=.*(navigator\\.clipboard\\.writetext|execcommand\\(\\s*['\"]copy))(?=.*(win(dows)?(\\s*key)?\\s*\\+\\s*r\\b|(ctrl|cmd)\\s*\\+\\s*v\\b.*(powershell|terminal|ejecutar|\\brun\\b)))",
+      "es": {
+        "tecnico": "Patrón ClickFix: copia un comando al portapapeles y pide pegarlo en Ejecutar/terminal",
+        "simple": "La página copia un comando a escondidas y te pide pegarlo en Windows o en la terminal. Es un engaño para que tú mismo instales el malware."
+      },
+      "en": {
+        "tecnico": "ClickFix pattern: copies a command to the clipboard and asks you to paste it into Run/terminal",
+        "simple": "The page secretly copies a command and asks you to paste it into Windows or a terminal. It's a trick to make you install the malware yourself."
+      }
+    },
+    {
+      "id": "portapapeles-web",
+      "severidad": "MEDIA",
+      "categoria": "ClickFix",
+      "regex": "navigator\\.clipboard\\.writetext|execcommand\\(\\s*['\\\"]copy",
+      "es": {
+        "tecnico": "La página copia texto a tu portapapeles",
+        "simple": "La página copia un comando a tu portapapeles sin que lo veas."
+      },
+      "en": {
+        "tecnico": "The page copies text to your clipboard",
+        "simple": "The page silently copies a command to your clipboard."
+      }
+    },
+    {
+      "id": "pegar-ejecutar",
+      "severidad": "ALTA",
+      "categoria": "ClickFix",
+      "regex": "win(dows)?(\\s*key)?\\s*\\+\\s*r\\b|ctrl\\s*\\+\\s*v\\b|cmd\\s*\\+\\s*(space|espacio)",
+      "es": {
+        "tecnico": "Instrucciones para pegar en Ejecutar/PowerShell/Terminal (Win+R, Ctrl+V)",
+        "simple": "Te pide pegar algo en Ejecutar o en la terminal: así te hace ejecutar el ataque a ti mismo."
+      },
+      "en": {
+        "tecnico": "Instructions to paste into Run/PowerShell/Terminal (Win+R, Ctrl+V)",
+        "simple": "Asks you to paste something into Run or a terminal, making you launch the attack yourself."
+      }
+    },
+    {
+      "id": "captcha-falso",
+      "severidad": "MEDIA",
+      "categoria": "ClickFix",
+      "regex": "i'?m not a robot|no soy un robot|verify you are human|verifica que eres humano|verification id",
+      "es": {
+        "tecnico": "Falso CAPTCHA / verificación humana",
+        "simple": "Finge ser una verificación de \"no soy un robot\"."
+      },
+      "en": {
+        "tecnico": "Fake CAPTCHA / human verification",
+        "simple": "Pretends to be an \"I'm not a robot\" check."
+      }
+    },
+    {
+      "id": "curl-bash",
+      "severidad": "ALTA",
+      "categoria": "macOS/Linux",
+      "regex": "\\b(curl|wget)\\b[^|\\n]*\\|\\s*(ba|z)?sh\\b|\\bbase64\\s+(-d|--decode|-D)\\b[^|\\n]*\\|\\s*(ba|z)?sh\\b",
+      "es": {
+        "tecnico": "curl/base64 | bash: descarga o decodifica y ejecuta",
+        "simple": "Descarga un script y lo ejecuta en la terminal sin mostrártelo."
+      },
+      "en": {
+        "tecnico": "curl/base64 | bash: downloads or decodes and runs",
+        "simple": "Downloads a script and runs it in the terminal without showing it to you."
+      }
+    },
+    {
+      "id": "mac-password",
+      "severidad": "CRITICA",
+      "categoria": "macOS/Linux",
+      "regex": "display dialog.*(password|contrase)|hidden answer|dscl\\s+\\.\\s+-authonly",
+      "es": {
+        "tecnico": "Pide la contraseña con un diálogo falso (osascript/dscl)",
+        "simple": "Muestra una ventana falsa para robar la contraseña de tu Mac."
+      },
+      "en": {
+        "tecnico": "Asks for the password with a fake dialog (osascript/dscl)",
+        "simple": "Shows a fake window to steal your Mac password."
+      }
+    },
+    {
+      "id": "llavero",
+      "severidad": "CRITICA",
+      "categoria": "macOS/Linux",
+      "regex": "library/keychains|security\\s+(find-generic-password|find-internet-password|dump-keychain)|login\\.keychain",
+      "es": {
+        "tecnico": "Accede al llavero de macOS",
+        "simple": "Intenta leer las contraseñas guardadas en el llavero de tu Mac."
+      },
+      "en": {
+        "tecnico": "Accesses the macOS Keychain",
+        "simple": "Tries to read the passwords saved in your Mac's Keychain."
+      }
+    },
+    {
+      "id": "launchagent",
+      "severidad": "ALTA",
+      "categoria": "macOS/Linux",
+      "regex": "launchagents|launchdaemons|launchctl\\s+(load|bootstrap)",
+      "es": {
+        "tecnico": "Se instala como LaunchAgent/LaunchDaemon",
+        "simple": "Se instala para arrancar cada vez que enciendes el Mac."
+      },
+      "en": {
+        "tecnico": "Installs a LaunchAgent/LaunchDaemon",
+        "simple": "Installs itself to start every time the Mac boots."
+      }
+    },
+    {
+      "id": "tmp-exec",
+      "severidad": "ALTA",
+      "categoria": "macOS/Linux",
+      "regex": "chmod\\s+\\+x\\s+[^\\n;&|]*(/tmp/|/private/|\\$tmpdir|/var/folders/)",
+      "es": {
+        "tecnico": "Guarda un ejecutable en una carpeta temporal y lo vuelve ejecutable",
+        "simple": "Baja un programa a una carpeta temporal para ejecutarlo."
+      },
+      "en": {
+        "tecnico": "Saves a binary to a temp folder and makes it executable",
+        "simple": "Drops a program into a temp folder to run it."
+      }
+    },
+    {
+      "id": "osascript",
+      "severidad": "MEDIA",
+      "categoria": "macOS/Linux",
+      "regex": "\\bosascript\\b",
+      "es": {
+        "tecnico": "Ejecuta AppleScript (osascript)",
+        "simple": "Ejecuta un script de macOS."
+      },
+      "en": {
+        "tecnico": "Runs AppleScript (osascript)",
+        "simple": "Runs a macOS script."
+      }
+    }
+  ],
+  "instaladores_conocidos": {
+    "https://community.chocolatey.org/install.ps1": "Chocolatey",
+    "https://get.scoop.sh": "Scoop",
+    "https://ohmyposh.dev/install.ps1": "Oh My Posh",
+    "https://astral.sh/uv/": "uv (Astral)",
+    "https://bun.sh/install": "Bun",
+    "https://deno.land/install": "Deno",
+    "https://sh.rustup.rs": "rustup",
+    "https://win.rustup.rs": "rustup",
+    "https://raw.githubusercontent.com/Homebrew/install/": "Homebrew",
+    "https://dot.net/v1/dotnet-install": ".NET (Microsoft)",
+    "https://aka.ms/": "Microsoft (aka.ms)"
+  }
+}

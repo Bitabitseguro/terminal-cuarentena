@@ -34,7 +34,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from analizador import (analyze_bytes, defang, detect_type, extract_url_from_command,
+from analizador import (acciones, analyze_bytes, defang, detect_type, extract_url_from_command,
                         guess_ua, render_markdown)
 
 QUARANTINE = Path(os.environ.get("CUARENTENA_DIR") or Path(__file__).resolve().parent / "cuarentena")
@@ -135,6 +135,18 @@ def print_summary(r: dict, folder: Path):
         print("  URLs encontradas (posibles 2a etapa):")
         for i, u in enumerate(urls, 1):
             print(f"    {i}. {defang(u)}")
+    if r.get("resumen"):
+        print("\n  En palabras simples, este contenido:")
+        for x in r["resumen"]:
+            print(f"    - {x}")
+    acc = acciones(r["hallazgos"])
+    if acc:
+        print("\n  Que hacer:")
+        for n, a in acc:
+            print(f"    * {n}: {a}")
+    if r.get("instaladores_conocidos"):
+        print(f"\n  Nota: la URL es de un instalador conocido ({', '.join(r['instaladores_conocidos'])}).")
+        print("  Si la copiaste tu mismo desde su sitio oficial, probablemente es legitima.")
     print(f"\n  VEREDICTO: {r['veredicto']}")
     print(f"  Guardado en: {folder}\n")
 
@@ -283,6 +295,8 @@ class SafeTerminal(cmd.Cmd):
 
 
 def main():
+    if hasattr(sys.stdout, "reconfigure"):  # consolas/pipes en cp1252 no deben romper con tildes o flechas
+        sys.stdout.reconfigure(errors="replace")
     if len(sys.argv) > 1:
         # modo no interactivo:  python safe_terminal.py "irm x.com/install | iex"
         #                       python safe_terminal.py --file muestra.ps1

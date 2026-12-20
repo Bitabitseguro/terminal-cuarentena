@@ -3,40 +3,57 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- El contenido analizado es hostil: sin scripts inline y solo red hacia el CDN de Pyodide. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<!-- El contenido analizado es hostil: sin scripts inline, sin red externa. Pyodide se sirve desde este mismo sitio. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="description" content="Analiza comandos como irm ... | iex o curl ... | bash sin ejecutarlos. Todo ocurre en tu navegador.">
 <title>Terminal de cuarentena: analiza comandos irm | iex sin ejecutarlos</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
   <header>
-    <h1>Terminal de cuarentena</h1>
-    <p>¿Una página te pidió pegar algo como <code>irm sitio.com/install | iex</code> en PowerShell? <strong>No lo ejecutes.</strong>
-       Pega aquí el comando o el script y te digo qué intenta hacer.</p>
-    <p class="privacy">Todo se analiza <strong>dentro de tu navegador</strong>. Nada se ejecuta y nada se envía a ningún servidor.</p>
+    <div class="top">
+      <h1 data-i18n="title">Terminal de cuarentena</h1>
+      <button id="lang" class="ghost" type="button">English</button>
+    </div>
+    <p>
+      <span data-i18n="lead1">¿Una página te pidió pegar un comando como</span>
+      <code>irm sitio.com/install | iex</code>
+      <span data-i18n="lead2">en PowerShell, en Ejecutar (Win+R) o en la Terminal del Mac?</span>
+      <strong data-i18n="lead3">No lo ejecutes.</strong>
+      <span data-i18n="lead4">Pégalo aquí y te explico qué intenta hacer.</span>
+    </p>
+    <p class="privacy" data-i18n="privacy">Todo se analiza dentro de tu navegador. Nada se ejecuta y nada se envía a ningún servidor.</p>
   </header>
 
   <section class="input">
-    <label for="src">Comando, script o código HTML de la página</label>
+    <label for="src" data-i18n="label">Comando, script o código HTML de la página</label>
     <textarea id="src" spellcheck="false" placeholder="irm sitio.com/install | iex"></textarea>
     <div class="row">
-      <button id="go" disabled>Cargando analizador…</button>
-      <label class="file">o abre un archivo <input type="file" id="file"></label>
+      <button id="go" type="button" disabled data-i18n="loading">Cargando analizador…</button>
+      <label class="file"><span data-i18n="file">o abre un archivo</span> <input type="file" id="file"></label>
       <span id="status" role="status"></span>
     </div>
   </section>
 
+  <div id="tools" hidden>
+    <button id="copy" class="ghost" type="button" data-i18n="copy">Copiar informe</button>
+  </div>
   <section id="out" hidden aria-live="polite"></section>
 
   <footer>
-    <p>Análisis estático: muestra lo que el script <em>intenta</em> hacer, no lo que hace al ejecutarse. Un resultado limpio no garantiza que sea seguro.</p>
-    <p>¿Ya lo ejecutaste? Desconecta el PC de la red, haz un análisis sin conexión de Microsoft Defender y cambia tus contraseñas desde otro dispositivo.</p>
-    <p><a href="https://github.com/" id="repo">Código fuente y versión de terminal</a></p>
+    <h2 data-i18n="ranTitle">¿Ya lo ejecutaste?</h2>
+    <ol>
+      <li data-i18n="ran1">Desconecta el equipo de internet.</li>
+      <li data-i18n="ran2">Haz un análisis sin conexión de Microsoft Defender (en Mac, revisa ~/Library/LaunchAgents).</li>
+      <li data-i18n="ran3">Desde otro dispositivo, cambia tus contraseñas, cierra todas las sesiones (correo, Discord, Steam, banco) y activa la verificación en dos pasos.</li>
+      <li data-i18n="ran4">Si tenías billeteras de criptomonedas, mueve los fondos a una billetera nueva.</li>
+    </ol>
+    <p data-i18n="static">Análisis estático: muestra lo que el script intenta hacer, no lo que hace al ejecutarse. Un resultado limpio no garantiza que sea seguro.</p>
+    <p><a href="https://github.com/kevinPerlaza/terminal-cuarentena" data-i18n="source">Código fuente y versión de terminal</a></p>
   </footer>
 </main>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js" integrity="sha384-90so5tCKvl0xs9agU29IMKlAVzhfzFX7QO//YxQkRhJG58bBZrFN+2ZTRB026X5X" crossorigin="anonymous"></script>
 <script src="app.js"></script>
 </body>
 </html>

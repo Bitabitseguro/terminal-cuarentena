@@ -12,4 +12,4 @@ No adjuntes malware real a issues ni a pull requests. Comparte el SHA-256 o un e
 
 - `analizador.py` no usa la red y nunca evalúa el contenido: solo usa expresiones regulares y decodificadores.
 - `safe_terminal.py` nunca llama a PowerShell, cmd ni bash. Descarga bytes y los guarda con extensión `.quarantine`.
-- El sitio pone el texto analizado con `textContent` (nunca `innerHTML`). Su política CSP prohíbe scripts inline y solo permite conexiones al CDN de Pyodide.
+- El sitio pone el texto analizado con `textContent` (nunca `innerHTML`). Su política CSP prohíbe scripts inline y cualquier conexión a otros dominios: Pyodide se sirve desde el mismo sitio (`vendor/pyodide/`).

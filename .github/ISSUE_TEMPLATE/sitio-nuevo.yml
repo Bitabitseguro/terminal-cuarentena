@@ -1,0 +1,38 @@
+name: Reportar un sitio o comando nuevo
+description: Una página o mensaje te pidió pegar un comando y la herramienta no lo detectó bien.
+title: "[Sitio] "
+labels: ["muestra"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **No adjuntes el archivo malicioso ni pegues el script completo.** Comparte solo la URL desactivada y el hash.
+        Ejemplo de URL desactivada: `hxxps://sitio[.]com/install`
+  - type: input
+    id: url
+    attributes:
+      label: URL desactivada
+      placeholder: hxxps://sitio[.]com/install
+    validations:
+      required: true
+  - type: input
+    id: comando
+    attributes:
+      label: Comando que te pidieron pegar (desactiva la URL)
+      placeholder: irm sitio[.]com/install | iex
+  - type: input
+    id: sha256
+    attributes:
+      label: SHA-256 de la muestra (aparece en el informe)
+  - type: dropdown
+    id: resultado
+    attributes:
+      label: ¿Qué dijo la herramienta?
+      options: ["Sin indicadores", "Revisar", "Sospechoso", "Malicioso", "Error"]
+    validations:
+      required: true
+  - type: textarea
+    id: notas
+    attributes:
+      label: ¿Qué debería haber detectado?
+      description: Por ejemplo, "usa X para esconder iex", o un enlace a un análisis público (VirusTotal, MalwareBazaar, any.run).

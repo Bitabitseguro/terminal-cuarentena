@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Vulnerabilidad en la herramienta / Security issue in this tool
+    url: https://github.com/kevinPerlaza/terminal-cuarentena/security/advisories/new
+    about: Si la herramienta ejecuta algo o el sitio permite XSS, repórtalo en privado.
